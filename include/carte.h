@@ -7,6 +7,8 @@
 typedef struct {
     char cases[LIGNES][COLONNES];
 } Carte;
-void initialiserCarte(Carte *carte);
+
+void initialiserCarte(Carte *carte, int niveau);
 void afficherCarte(Carte carte);
+
 #endif
