@@ -109,16 +109,18 @@ void initialiserCarte(Carte *carte, int difficulte) {
 
     placerObjets(carte, 'K', 1, 0, 7);
 
-    if (difficulte == 1) {
+   if (difficulte == 1) {
 
-        placerObjets(carte, 'T', 1, 1, COLONNES - 1);
-        placerObjets(carte, 'E', 1, 1, COLONNES - 1);
+    placerObjets(carte, 'T', 1, 1, COLONNES - 1);
+    placerObjets(carte, 'E', 1, 1, COLONNES - 1);
+    placerObjets(carte, 'H', 2, 1, COLONNES - 1);
 
-    } else {
+} else {
 
-        placerObjets(carte, 'T', 3, 1, COLONNES - 1);
-        placerObjets(carte, 'E', 2, 1, COLONNES - 1);
-    }
+    placerObjets(carte, 'T', 3, 1, COLONNES - 1);
+    placerObjets(carte, 'E', 2, 1, COLONNES - 1);
+    placerObjets(carte, 'H', 1, 1, COLONNES - 1);
+}
 }
 
 void afficherCarte(Carte carte) {

@@ -1,6 +1,8 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+
 #include "game.h"
 #include "carte.h"
 #include "joueur.h"
@@ -19,6 +21,12 @@ int sauvegarderPartie(Joueur joueur, Carte carte, int difficulte) {
             joueur.x, joueur.y, joueur.vie,
             joueur.cles, difficulte);
 
+    fprintf(fichier, "%d\n", joueur.nb_objets);
+
+    for (int i = 0; i < joueur.nb_objets; i++) {
+        fprintf(fichier, "%s\n", joueur.inventaire[i]);
+    }
+
     for (int i = 0; i < LIGNES; i++) {
         for (int j = 0; j < COLONNES; j++) {
             fprintf(fichier, "%d ", carte.cases[i][j]);
@@ -32,6 +40,7 @@ int sauvegarderPartie(Joueur joueur, Carte carte, int difficulte) {
     return 1;
 }
 
+
 int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     FILE *fichier = fopen("sauvegardes/partie.txt", "r");
@@ -41,7 +50,7 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
         return 0;
     }
 
-    Joueur joueurTemporaire;
+    Joueur joueurTemporaire = {0};
     Carte carteTemporaire;
     int difficulteTemporaire;
 
@@ -57,6 +66,38 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
         return 0;
     }
 
+    if (fscanf(fichier, "%d", &joueurTemporaire.nb_objets) != 1 ||
+        joueurTemporaire.nb_objets < 0 ||
+        joueurTemporaire.nb_objets > MAX_OBJETS) {
+
+        fclose(fichier);
+        printf("\nInventaire invalide !\n");
+        return 0;
+    }
+
+    int nombreObjets = joueurTemporaire.nb_objets;
+
+    if (!initialiserInventaire(&joueurTemporaire)) {
+        fclose(fichier);
+        printf("\nErreur de memoire !\n");
+        return 0;
+    }
+
+    for (int i = 0; i < nombreObjets; i++) {
+
+        char objet[100];
+
+        if (fscanf(fichier, " %99[^\n]", objet) != 1 ||
+            !ajouterObjet(&joueurTemporaire, objet)) {
+
+            libererInventaire(&joueurTemporaire);
+            fclose(fichier);
+
+            printf("\nErreur lors du chargement de l'inventaire !\n");
+            return 0;
+        }
+    }
+
     for (int i = 0; i < LIGNES; i++) {
         for (int j = 0; j < COLONNES; j++) {
 
@@ -65,7 +106,9 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
             if (fscanf(fichier, "%d", &valeur) != 1 ||
                 valeur < 0 || valeur > 127) {
 
+                libererInventaire(&joueurTemporaire);
                 fclose(fichier);
+
                 printf("\nSauvegarde invalide !\n");
                 return 0;
             }
@@ -78,20 +121,25 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     int viesMax = difficulteTemporaire == 1 ? 3 : 2;
 
-    if (joueurTemporaire.x <= 0 ||
+    if (difficulteTemporaire < 1 ||
+        difficulteTemporaire > 2 ||
+        joueurTemporaire.x <= 0 ||
         joueurTemporaire.x >= COLONNES - 1 ||
         joueurTemporaire.y <= 0 ||
         joueurTemporaire.y >= LIGNES - 1 ||
-        difficulteTemporaire < 1 ||
-        difficulteTemporaire > 2 ||
         joueurTemporaire.vie <= 0 ||
         joueurTemporaire.vie > viesMax ||
         joueurTemporaire.cles < 0 ||
-        carteTemporaire.cases[joueurTemporaire.y][joueurTemporaire.x] != 'P') {
+        carteTemporaire.cases[joueurTemporaire.y]
+                              [joueurTemporaire.x] != 'P') {
+
+        libererInventaire(&joueurTemporaire);
 
         printf("\nDonnees de sauvegarde incorrectes !\n");
         return 0;
     }
+
+    libererInventaire(joueur);
 
     *joueur = joueurTemporaire;
     *carte = carteTemporaire;
@@ -101,6 +149,7 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     return 1;
 }
+
 
 static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
 
@@ -123,6 +172,7 @@ static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
     printf("\nD : Droite");
     printf("\nV : Sauvegarder");
     printf("\nC : Charger");
+    printf("\nP : Utiliser une potion");
     printf("\nX : Menu principal\n");
 
     while (joueur->vie > 0) {
@@ -154,6 +204,7 @@ static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
         }
 
         if (direction == 'c') {
+
             int nouvelleDifficulte = difficulte;
 
             if (chargerPartie(joueur, carte, &nouvelleDifficulte)) {
@@ -163,8 +214,23 @@ static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
             continue;
         }
 
+        if (direction == 'p') {
+
+            int viesMax = (difficulte == 1) ? 3 : 2;
+
+            utiliserPotion(joueur, viesMax);
+            afficherInventaire(*joueur);
+
+            continue;
+        }
+
         deplacerJoueur(joueur, carte, direction);
+
         afficherInventaire(*joueur);
+
+        if (joueur->vie <= 0) {
+            break;
+        }
 
         if (joueur->x == 12 && joueur->y == 7) {
 
@@ -179,6 +245,7 @@ static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
     printf("\nGAME OVER !\n");
 }
 
+
 void lancerJeu(void) {
 
     srand((unsigned int)time(NULL));
@@ -187,7 +254,7 @@ void lancerJeu(void) {
     char difficulteChoisie;
 
     Carte carte;
-    Joueur joueur;
+    Joueur joueur = {0};
 
     int difficulte;
 
@@ -197,13 +264,14 @@ void lancerJeu(void) {
         printf("====================================\n");
         printf("          SHADOW ESCAPE             \n");
         printf("====================================\n");
-        printf("\n");
-        printf("1. Nouvelle partie\n");
+
+        printf("\n1. Nouvelle partie\n");
         printf("2. Charger une partie\n");
         printf("3. Quitter\n");
         printf("\nVotre choix : ");
 
         if (scanf(" %c", &choix) != 1) {
+            libererInventaire(&joueur);
             return;
         }
 
@@ -215,6 +283,7 @@ void lancerJeu(void) {
             printf("Votre choix : ");
 
             if (scanf(" %c", &difficulteChoisie) != 1) {
+                libererInventaire(&joueur);
                 return;
             }
 
@@ -228,19 +297,30 @@ void lancerJeu(void) {
             difficulte = difficulteChoisie - '0';
 
             initialiserCarte(&carte, difficulte);
-            initialiserJoueur(&joueur);
+initialiserJoueur(&joueur);
 
-            joueur.vie = difficulte == 1 ? 3 : 2;
+if (joueur.inventaire == NULL) {
+    printf("\nImpossible de lancer la partie : probleme de memoire.\n");
+    continue;
+}
 
+joueur.vie = difficulte == 1 ? 3 : 2;
             jouerPartie(&joueur, &carte, difficulte);
+
+            libererInventaire(&joueur);
 
         } else if (choix == '2') {
 
             if (chargerPartie(&joueur, &carte, &difficulte)) {
+
                 jouerPartie(&joueur, &carte, difficulte);
+
+                libererInventaire(&joueur);
             }
 
         } else if (choix == '3') {
+
+            libererInventaire(&joueur);
 
             printf("\nMerci d'avoir joue a Shadow Escape !\n");
             return;
