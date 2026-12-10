@@ -31,7 +31,51 @@ int sauvegarderPartie(Joueur joueur, Carte carte, int difficulte) {
     printf("\nPartie sauvegardee avec succes !\n");
     return 1;
 }
+static int carteValide(Carte carte, int joueurX, int joueurY) {
 
+    int joueurs = 0;
+    int sorties = 0;
+    int cles = 0;
+    int portes = 0;
+    int pieges = 0;
+    int ennemis = 0;
+
+    for (int y = 0; y < LIGNES; y++) {
+        for (int x = 0; x < COLONNES; x++) {
+
+            char symbole = carte.cases[y][x];
+
+            if (symbole != '#' && symbole != ' ' &&
+                symbole != 'P' && symbole != 'K' &&
+                symbole != 'T' && symbole != 'E' &&
+                symbole != 'D' && symbole != 'S') {
+                return 0;
+            }
+
+            if (y == 0 || y == LIGNES - 1 ||
+                x == 0 || x == COLONNES - 1) {
+                if (symbole != '#') {
+                    return 0;
+                }
+            }
+
+            if (symbole == 'P') joueurs++;
+            if (symbole == 'S') sorties++;
+            if (symbole == 'K') cles++;
+            if (symbole == 'D') portes++;
+            if (symbole == 'T') pieges++;
+            if (symbole == 'E') ennemis++;
+        }
+    }
+
+    return joueurs == 1 &&
+           sorties == 1 &&
+           cles <= 1 &&
+           portes <= 1 &&
+           pieges <= 3 &&
+           ennemis <= 2 &&
+           carte.cases[joueurY][joueurX] == 'P';
+}
 int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     FILE *fichier = fopen("sauvegardes/partie.txt", "r");
@@ -78,7 +122,7 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     int viesMax = difficulteTemporaire == 1 ? 3 : 2;
 
-    if (joueurTemporaire.x <= 0 ||
+            if (joueurTemporaire.x <= 0 ||
         joueurTemporaire.x >= COLONNES - 1 ||
         joueurTemporaire.y <= 0 ||
         joueurTemporaire.y >= LIGNES - 1 ||
@@ -87,7 +131,9 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
         joueurTemporaire.vie <= 0 ||
         joueurTemporaire.vie > viesMax ||
         joueurTemporaire.cles < 0 ||
-        carteTemporaire.cases[joueurTemporaire.y][joueurTemporaire.x] != 'P') {
+        !carteValide(carteTemporaire,
+                     joueurTemporaire.x,
+                     joueurTemporaire.y)) {
 
         printf("\nDonnees de sauvegarde incorrectes !\n");
         return 0;
@@ -101,7 +147,6 @@ int chargerPartie(Joueur *joueur, Carte *carte, int *difficulte) {
 
     return 1;
 }
-
 static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
 
     char direction;
@@ -178,7 +223,35 @@ static void jouerPartie(Joueur *joueur, Carte *carte, int difficulte) {
 
     printf("\nGAME OVER !\n");
 }
+static void afficherRegles(void) {
 
+    printf("\n====================================\n");
+    printf("          REGLES DU JEU             \n");
+    printf("====================================\n");
+
+    printf("\nOBJECTIF :\n");
+    printf("Trouver la cle, ouvrir la porte et atteindre la sortie.\n");
+
+    printf("\nCOMMANDES :\n");
+    printf("Z : Monter\n");
+    printf("Q : Aller a gauche\n");
+    printf("S : Descendre\n");
+    printf("D : Aller a droite\n");
+
+    printf("\nATTENTION :\n");
+    printf("- Les murs bloquent votre passage.\n");
+    printf("- La porte necessite une cle.\n");
+    printf("- Les pieges font perdre une vie.\n");
+    printf("- Les ennemis vous font perdre une vie.\n");
+    printf("- Vous perdez si vos vies tombent a zero.\n");
+
+    printf("\nSAUVEGARDE :\n");
+    printf("V : Sauvegarder une partie\n");
+    printf("C : Charger une partie\n");
+    printf("X : Retourner au menu principal\n");
+
+    printf("\n====================================\n");
+}
 void lancerJeu(void) {
 
     srand((unsigned int)time(NULL));
@@ -195,13 +268,22 @@ void lancerJeu(void) {
 
         printf("\n");
         printf("====================================\n");
-        printf("          SHADOW ESCAPE             \n");
+        printf("                                    \n");
+        printf("           SHADOW ESCAPE            \n");
+        printf("                                    \n");
+        printf("       ECHAPPEZ-VOUS DU DONJON      \n");
+        printf("                                    \n");
         printf("====================================\n");
+
+        printf("\n             MENU PRINCIPAL         \n");
         printf("\n");
-        printf("1. Nouvelle partie\n");
-        printf("2. Charger une partie\n");
-        printf("3. Quitter\n");
-        printf("\nVotre choix : ");
+        printf("       1. Nouvelle partie\n");
+        printf("       2. Charger une partie\n");
+        printf("       3. Regles du jeu\n");
+        printf("       4. Quitter\n");
+
+        printf("\n====================================\n");
+        printf("Votre choix : ");
 
         if (scanf(" %c", &choix) != 1) {
             return;
@@ -210,8 +292,8 @@ void lancerJeu(void) {
         if (choix == '1') {
 
             printf("\n===== CHOIX DE LA DIFFICULTE =====\n");
-            printf("1. Facile\n");
-            printf("2. Difficile\n");
+            printf("1. Facile (3 vies)\n");
+            printf("2. Difficile (2 vies)\n");
             printf("Votre choix : ");
 
             if (scanf(" %c", &difficulteChoisie) != 1) {
@@ -241,6 +323,10 @@ void lancerJeu(void) {
             }
 
         } else if (choix == '3') {
+
+            afficherRegles();
+
+        } else if (choix == '4') {
 
             printf("\nMerci d'avoir joue a Shadow Escape !\n");
             return;

@@ -1,6 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "carte.h"
+#define RESET "\033[0m"
+#define VERT "\033[32m"
+#define JAUNE "\033[33m"
+#define ROUGE "\033[31m"
+#define ORANGE "\033[38;5;208m"
+#define BLEU "\033[34m"
+#define VIOLET "\033[35m"
+#define GRIS "\033[90m"
 
 static void placerObjets(Carte *carte, char objet, int nombre,
                          int traverserPorte, int limiteX) {
@@ -123,12 +131,60 @@ void initialiserCarte(Carte *carte, int difficulte) {
 
 void afficherCarte(Carte carte) {
 
+    printf("\n========== CARTE DU DONJON ==========\n\n");
+
     for (int i = 0; i < LIGNES; i++) {
 
         for (int j = 0; j < COLONNES; j++) {
-            printf("%c ", carte.cases[i][j]);
+
+            char symbole = carte.cases[i][j];
+
+            switch (symbole) {
+
+                case 'P':
+                    printf(VERT " P " RESET);
+                    break;
+
+                case 'K':
+                    printf(JAUNE " K " RESET);
+                    break;
+
+                case 'E':
+                    printf(ROUGE " E " RESET);
+                    break;
+
+                case 'T':
+                    printf(ORANGE " T " RESET);
+                    break;
+
+                case 'D':
+                    printf(BLEU " D " RESET);
+                    break;
+
+                case 'S':
+                    printf(VIOLET " S " RESET);
+                    break;
+
+                case '#':
+                    printf(GRIS " # " RESET);
+                    break;
+
+                default:
+                    printf("   ");
+                    break;
+            }
         }
 
         printf("\n");
     }
+
+    printf("\n============== LEGENDE ==============\n");
+    printf(VERT " P " RESET " Joueur       ");
+    printf(JAUNE " K " RESET " Cle\n");
+    printf(ROUGE " E " RESET " Ennemi       ");
+    printf(ORANGE " T " RESET " Piege\n");
+    printf(BLEU " D " RESET " Porte        ");
+    printf(VIOLET " S " RESET " Sortie\n");
+    printf(GRIS " # " RESET " Mur\n");
+    printf("=====================================\n");
 }
